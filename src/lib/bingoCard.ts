@@ -1,6 +1,7 @@
 export type BingoLine = {
   type: "row" | "column" | "diagonal";
   index: number;
+  numbers: number[];
 };
 export type BingoResult = {
   hasBingo: boolean;
@@ -11,13 +12,22 @@ export class BingoCard {
   private static readonly ROW_SIZE = 5;
   private static readonly COLUMN_SIZE = 5;
   private static readonly COLUMN_RANGE = 15;
+  private static sharedDrawnNumbers: Set<number> = new Set<number>();
 
   private card: number[]; // define the 'card' property with type annotation
   private drawnNumbers: Set<number>;
 
-  constructor() {
-    this.drawnNumbers = new Set<number>();
+  constructor(sharedDrawnNumbers?: Set<number>) {
+    this.drawnNumbers = sharedDrawnNumbers || BingoCard.sharedDrawnNumbers;
     this.card = this.generateCard();
+  }
+
+  static resetSharedDrawnNumbers(): void {
+    BingoCard.sharedDrawnNumbers.clear();
+  }
+
+  static getSharedDrawnNumbers(): Set<number> {
+    return BingoCard.sharedDrawnNumbers;
   }
 
   getCard(): number[][] {
@@ -51,7 +61,7 @@ export class BingoCard {
     return card;
   }
 
-  generateUniqueNumbers(count, columnIndex) {
+  generateUniqueNumbers(count: number, columnIndex: number): number[] {
     const numbers = new Set<number>();
     const columnMin = columnIndex * BingoCard.COLUMN_RANGE + 1;
     const columnMax = (columnIndex + 1) * BingoCard.COLUMN_RANGE;
@@ -62,7 +72,7 @@ export class BingoCard {
     return Array.from(numbers);
   }
 
-  getRandomNumber(min, max) {
+  getRandomNumber(min: number, max: number): number {
     return Math.floor(Math.random() * (max - min + 1)) + min;
   }
 
@@ -97,49 +107,55 @@ export class BingoCard {
       const row = card2DArray[rowIndex];
       if (row.every((number) => this.drawnNumbers.has(number))) {
         hasBingo = true;
-        lines.push({ type: "row", index: rowIndex });
+        lines.push({ type: "row", index: rowIndex, numbers: [...row] });
       }
     }
 
     // Check columns
     for (let col = 0; col < BingoCard.COLUMN_SIZE; col++) {
+      const columnNumbers: number[] = [];
       let isBingo = true;
       for (let row = 0; row < BingoCard.ROW_SIZE; row++) {
-        if (!this.drawnNumbers.has(card2DArray[row][col])) {
+        const number = card2DArray[row][col];
+        columnNumbers.push(number);
+        if (!this.drawnNumbers.has(number)) {
           isBingo = false;
-          break;
         }
       }
       if (isBingo) {
         hasBingo = true;
-        lines.push({ type: "column", index: col });
+        lines.push({ type: "column", index: col, numbers: columnNumbers });
       }
     }
 
     // Check diagonal top-left to bottom-right
+    const diagonal1Numbers: number[] = [];
     let isDiagonalBingo = true;
     for (let i = 0; i < BingoCard.ROW_SIZE; i++) {
-      if (!this.drawnNumbers.has(card2DArray[i][i])) {
+      const number = card2DArray[i][i];
+      diagonal1Numbers.push(number);
+      if (!this.drawnNumbers.has(number)) {
         isDiagonalBingo = false;
-        break;
       }
     }
     if (isDiagonalBingo) {
       hasBingo = true;
-      lines.push({ type: "diagonal", index: 0 });
+      lines.push({ type: "diagonal", index: 0, numbers: diagonal1Numbers });
     }
 
     // Check diagonal top-right to bottom-left
+    const diagonal2Numbers: number[] = [];
     isDiagonalBingo = true;
     for (let i = 0; i < BingoCard.ROW_SIZE; i++) {
-      if (!this.drawnNumbers.has(card2DArray[i][BingoCard.ROW_SIZE - 1 - i])) {
+      const number = card2DArray[i][BingoCard.ROW_SIZE - 1 - i];
+      diagonal2Numbers.push(number);
+      if (!this.drawnNumbers.has(number)) {
         isDiagonalBingo = false;
-        break;
       }
     }
     if (isDiagonalBingo) {
       hasBingo = true;
-      lines.push({ type: "diagonal", index: 1 });
+      lines.push({ type: "diagonal", index: 1, numbers: diagonal2Numbers });
     }
 
     return { hasBingo, lines };

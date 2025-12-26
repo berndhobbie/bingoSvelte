@@ -1,9 +1,16 @@
 <script lang="ts">
-  export let cardNumbers;
-  export let drawnNumbers;
-  export let bingoLines;
+  import type { BingoLine } from "../lib/bingoCard";
+  import type { Writable } from "svelte/store";
   import { fly } from "svelte/transition";
   import { quintOut } from "svelte/easing";
+
+  interface Props {
+    cardNumbers: number[][];
+    drawnNumbers: Writable<Set<number>>;
+    bingoLines: BingoLine[];
+  }
+
+  let { cardNumbers, drawnNumbers, bingoLines }: Props = $props();
 </script>
 
 <div class="grid grid-cols-5 grid-rows-5 grid-flow-col w-80">
